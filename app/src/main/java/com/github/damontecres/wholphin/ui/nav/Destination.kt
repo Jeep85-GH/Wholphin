@@ -151,6 +151,12 @@ sealed class Destination(
     @Serializable
     data object Discover : Destination(false)
 
+    /**
+     * The current user's own Seerr requests
+     */
+    @Serializable
+    data object MyRequests : Destination(false)
+
     @Serializable
     data class DiscoveredItem(
         val item: DiscoverItem,
