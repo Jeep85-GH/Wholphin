@@ -10,6 +10,7 @@ import com.github.damontecres.wholphin.data.SeerrServerDao
 import com.github.damontecres.wholphin.data.ServerRepository
 import com.github.damontecres.wholphin.data.model.JellyfinUser
 import com.github.damontecres.wholphin.data.model.SeerrAuthMethod
+import com.github.damontecres.wholphin.data.model.SeerrUser
 import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -38,6 +39,7 @@ class UserSwitchListener
         private val seerrApi: SeerrApi,
         private val homeSettingsService: HomeSettingsService,
         private val serverPluginApi: ServerPluginApi,
+        private val secretCipher: SecretCipher,
     ) {
         init {
             context as AppCompatActivity
@@ -118,8 +120,10 @@ class UserSwitchListener
                                                         seerrApi.api,
                                                         seerrUser.authMethod,
                                                         seerrUser.username,
-                                                        seerrUser.password,
-                                                    )
+                                                        secretCipher.decrypt(seerrUser.password),
+                                                    ).also {
+                                                        migratePlainTextPassword(seerrUser)
+                                                    }
                                                 } else {
                                                     seerrApi.api.usersApi.authMeGet()
                                                 }
@@ -142,4 +146,21 @@ class UserSwitchListener
                     }
                 }
             }
+
+        /**
+         * Older versions saved the Seerr password in clear text, so encrypt it after a successful login
+         */
+        private suspend fun migratePlainTextPassword(seerrUser: SeerrUser) {
+            val password = seerrUser.password
+            if (password != null && !secretCipher.isEncrypted(password)) {
+                try {
+                    seerrServerDao.updateUser(seerrUser.copy(password = secretCipher.encrypt(password)))
+                    Timber.i("Encrypted saved Seerr password")
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (ex: Exception) {
+                    Timber.w(ex, "Could not encrypt saved Seerr password")
+                }
+            }
+        }
     }
