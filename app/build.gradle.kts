@@ -98,6 +98,25 @@ configure<ApplicationExtension> {
                 enableV4Signing = true
             }
         }
+        // Optional local release key, configured only in local.properties (never committed)
+        val localProperties =
+            Properties().apply {
+                val f = project.rootProject.file("local.properties")
+                if (f.exists()) f.inputStream().use { load(it) }
+            }
+        val localKeystore = localProperties.getProperty("release.keystore.file")
+        if (localKeystore != null) {
+            create("local") {
+                storeFile = file(localKeystore)
+                storePassword = localProperties.getProperty("release.keystore.password")
+                keyAlias = localProperties.getProperty("release.key.alias")
+                keyPassword = localProperties.getProperty("release.key.password")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
+        }
     }
 
     buildTypes {
