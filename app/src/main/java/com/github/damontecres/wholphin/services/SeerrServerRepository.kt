@@ -42,6 +42,7 @@ class SeerrServerRepository
         private val seerrServerDao: SeerrServerDao,
         private val serverRepository: ServerRepository,
         @param:StandardOkHttpClient private val okHttpClient: OkHttpClient,
+        private val secretCipher: SecretCipher,
     ) {
         private val _connection = MutableStateFlow<SeerrState>(SeerrState())
         val connection: StateFlow<SeerrState> = _connection
@@ -85,6 +86,60 @@ class SeerrServerRepository
                     connection =
                         SeerrConnectionStatus.Success(CurrentSeerr(server, user, userConfig, publicSettings)),
                 )
+            }
+        }
+
+        /**
+         * Log in again with the saved credentials of the current user, for example after the Seerr
+         * session cookie expired.
+         *
+         * @return true if a new session was created
+         */
+        suspend fun reauthenticate(): Boolean {
+            val current =
+                (connection.value.connection as? SeerrConnectionStatus.Success)?.current ?: return false
+            val user = current.user
+            if (user.authMethod == SeerrAuthMethod.API_KEY) return false
+            val password = secretCipher.decrypt(user.password) ?: return false
+            return try {
+                seerrLogin(seerrApi.api, user.authMethod, user.username, password)
+                true
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Seerr re-authentication failed")
+                false
+            }
+        }
+
+        /**
+         * Try again to connect with the saved server & user after a connection error, for example if
+         * the Seerr server was unreachable when the app started
+         *
+         * @return true if now connected
+         */
+        suspend fun reconnect(): Boolean {
+            val error = connection.value.connection as? SeerrConnectionStatus.Error ?: return false
+            val server = error.server
+            val user = error.user
+            if (server.id < 0) return false // Provided by the server plugin, handled at user switch
+            return try {
+                seerrApi.update(server.url, user.credential)
+                val userConfig =
+                    seerrLogin(
+                        seerrApi.api,
+                        user.authMethod,
+                        user.username,
+                        secretCipher.decrypt(user.password),
+                    )
+                set(server, user, userConfig)
+                true
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                Timber.w(ex, "Seerr reconnect failed")
+                error(server, user, ex)
+                false
             }
         }
 
@@ -141,7 +196,8 @@ class SeerrServerRepository
                             serverId = server.id,
                             authMethod = authMethod,
                             username = username,
-                            password = password,
+                            // Never store the password in clear text
+                            password = secretCipher.encrypt(password),
                             credential = null,
                         )
                     seerrServerDao.addUser(user)
