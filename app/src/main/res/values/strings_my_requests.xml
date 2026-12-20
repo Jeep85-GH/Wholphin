@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="my_requests">My requests</string>
+    <string name="my_requests_movies">Movies</string>
+    <string name="my_requests_series">TV Shows</string>
+    <string name="my_requests_empty">You have no requests here yet</string>
+    <string name="my_requests_not_configured">Seerr is not configured. Add your Seerr server in the settings to see your requests.</string>
+    <string name="my_requests_connection_error">Could not reach Seerr. Check that the server is online, then try again.</string>
+    <string name="my_requests_retry">Retry</string>
+    <string name="my_requests_filter_all">All</string>
+    <string name="my_requests_filter_available">Available</string>
+    <string name="my_requests_filter_in_progress">In progress</string>
+    <string name="my_requests_state_available">Available</string>
+    <string name="my_requests_state_partially_available">Partially available</string>
+    <string name="my_requests_state_pending_approval">Awaiting approval</string>
+    <string name="my_requests_state_processing">Downloading</string>
+    <string name="my_requests_state_declined">Declined</string>
+    <string name="my_requests_state_failed">Failed</string>
+    <string name="my_requests_state_not_in_library">Not found in Jellyfin</string>
+    <string name="my_requests_state_deleted">Deleted</string>
+    <string name="my_requests_state_unknown">Unknown</string>
+</resources>
