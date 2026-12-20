@@ -162,6 +162,15 @@ configure<ApplicationExtension> {
             setFeatureFlag(featureUpdate, false)
             setFeatureFlag(featureDiscover, false)
         }
+        // Personal fork build: installs next to the official app, keeps Seerr discovery
+        // and never offers upstream APKs through the in-app updater
+        create("custom") {
+            dimension = "version"
+            applicationIdSuffix = ".custom"
+            manifestPlaceholders += mapOf(featureLeanback to false)
+            setFeatureFlag(featureUpdate, false)
+            setFeatureFlag(featureDiscover, true)
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
